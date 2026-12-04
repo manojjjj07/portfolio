@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manoj Alagesan | Industrial Automation &amp; PLC Engineer</title>
+  <style>
+    /* =========================================
+       THEME VARIABLES (DARK SCHEMATIC / LIGHT HMI)
+       ========================================= */
+    :root {
+      --font-sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --font-mono: 'Consolas', 'Courier New', ui-monospace, monospace;
+      --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg-primary: #0a0b0d;
+      --bg-secondary: #12151a;
+      --bg-card: #161a21;
+      --bg-grid: rgba(255, 214, 0, 0.06);
+      --text-primary: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --accent: #ffd600;
+      --accent-soft: rgba(255, 214, 0, 0.14);
+      --accent-contrast: #0a0b0d;
+      --border: #2a303c;
+      --run-green: #22c55e;
+      --stop-red: #ef4444;
+      --bus-color: #ffd600;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    [data-theme="light"] {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f5f3ff;
+      --bg-card: #ffffff;
+      --bg-grid: rgba(124, 58, 237, 0.07);
+      --text-primary: #18181b;
+      --text-secondary: #52525b;
+      --accent: #7c3aed;
+      --accent-soft: #ede9fe;
+      --accent-contrast: #ffffff;
+      --border: #ddd6fe;
+      --run-green: #16a34a;
+      --stop-red: #dc2626;
+      --bus-color: #7c3aed;
+      --shadow: 0 10px 28px rgba(124, 58, 237, 0.09);
+    }
+
+    /* =========================================
+       RESET & BASE
+       ========================================= */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-primary);
+      background-image:
+        linear-gradient(var(--bg-grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+      background-size: 32px 32px;
+      color: var(--text-primary);
+      line-height: 1.6;
+      overflow-x: hidden;
+      transition: background-color var(--transition), color var(--transition);
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    /* =========================================
+       CUSTOM PROBE CURSOR (DESKTOP ONLY)
+       ========================================= */
+    .probe-cursor {
+      position: fixed;
+      width: 22px;
+      height: 22px;
+      border: 1.5px solid var(--accent);
+      border-radius: 50%;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      z-index: 9999;
+      transition: width 0.15s, height 0.15s, background-color 0.15s;
+      display: none;
+    }
+
+    .probe-cursor::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 4px;
+      height: 4px;
+      background: var(--accent);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .probe-cursor.active {
+      width: 34px;
+      height: 34px;
+      background: var(--accent-soft);
+    }
+
+    @media (pointer: fine) {
+      .probe-cursor {
+        display: block;
+      }
+    }
+
+    /* =========================================
+       24V DC SCROLL BUS RAIL
+       ========================================= */
+    .dc-bus-rail {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: var(--border);
+      z-index: 1001;
+    }
+
+    .dc-bus-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--bus-color);
+      box-shadow: 0 0 10px var(--bus-color);
+      transition: width 0.08s linear;
+    }
+
+    /* =========================================
+       HEADER / HMI TOP BAR
+       ========================================= */
+    header {
+      position: sticky;
+      top: 4px;
+      z-index: 1000;
+      background: color-mix(in srgb, var(--bg-secondary) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0.85rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: 0.04em;
+    }
+
+    .status-led {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--run-green);
+      box-shadow: 0 0 8px var(--run-green);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    nav a {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      transition: color var(--transition);
+    }
+
+    nav a:hover {
+      color: var(--accent);
+    }
+
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .ctrl-btn {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 0.45rem 0.75rem;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .ctrl-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* =========================================
+       LAYOUT & SECTIONS
+       ========================================= */
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 4rem;
+    }
+
+    section {
+      margin-bottom: 4.5rem;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.75rem;
+      border-bottom: 1px dashed var(--border);
+      padding-bottom: 0.65rem;
+    }
+
+    .section-tag {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.2rem 0.55rem;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      border-radius: 3px;
+    }
+
+    .section-header h2 {
+      font-size: 1.55rem;
+      letter-spacing: -0.01em;
+    }
+
+    /* =========================================
+       HERO SECTION
+       ========================================= */
+    .hero {
+      display: grid;
+      grid-template-columns: 1.35fr 0.9fr;
+      gap: 2rem;
+      align-items: center;
+      padding: 2rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--accent);
+      margin-bottom: 0.6rem;
+      letter-spacing: 0.06em;
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 4vw, 2.85rem);
+      line-height: 1.15;
+      margin-bottom: 0.85rem;
+    }
+
+    .hero-sub {
+      font-size: 1.02rem;
+      color: var(--text-secondary);
+      margin-bottom: 1.5rem;
+      max-width: 60ch;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+    }
+
+    .btn-primary, .btn-outline {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 700;
+      padding: 0.75rem 1.3rem;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all var(--transition);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-contrast);
+      border: 1px solid var(--accent);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* PLC Telemetry Status Card */
+    .plc-status-panel {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1.25rem;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+    }
+
+    .panel-title {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.5rem;
+      margin-bottom: 0.85rem;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .telemetry-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.35rem 0;
+      border-bottom: 1px dotted var(--border);
+    }
+
+    .telemetry-row:last-child {
+      border-bottom: none;
+    }
+
+    .badge-ok {
+      color: var(--run-green);
+      font-weight: 700;
+    }
+
+    /* =========================================
+       LIVE PLC / HMI CONVEYOR SANDBOX
+       ========================================= */
+    .sandbox-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 1.5rem;
+    }
+
+    .hmi-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.5rem;
+      box-shadow: var(--shadow);
+    }
+
+    .hmi-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.25rem;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .conveyor-stage {
+      position: relative;
+      height: 150px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      margin-bottom: 1.25rem;
+    }
+
+    .sensor-beam {
+      position: absolute;
+      top: 12px;
+      left: 65%;
+      width: 2px;
+      height: 85px;
+      background: rgba(239, 68, 68, 0.35);
+      transition: background 0.1s;
+    }
+
+    .sensor-beam.triggered {
+      background: var(--run-green);
+      box-shadow: 0 0 10px var(--run-green);
+    }
+
+    .sensor-head {
+      position: absolute;
+      top: 6px;
+      left: calc(65% - 22px);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 3px;
+    }
+
+    .belt-track {
+      position: absolute;
+      bottom: 24px;
+      left: 16px;
+      right: 16px;
+      height: 22px;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      background: repeating-linear-gradient(
+        90deg,
+        var(--bg-card) 0px,
+        var(--bg-card) 14px,
+        var(--border) 14px,
+        var(--border) 22px
+      );
+      background-size: 22px 100%;
+    }
+
+    .belt-track.running {
+      animation: beltMove 0.45s linear infinite;
+      border-color: var(--run-green);
+    }
+
+    @keyframes beltMove {
+      from { background-position: 0 0; }
+      to { background-position: 22px 0; }
+    }
+
+    .workpiece {
+      position: absolute;
+      bottom: 46px;
+      left: 20px;
+      width: 36px;
+      height: 28px;
+      background: var(--accent);
+      color: var(--accent-contrast);
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 3px;
+      border: 1px solid var(--text-primary);
+    }
+
+    .hmi-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .pb-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .pb {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 0.6rem 1rem;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+
+    .pb:active {
+      transform: scale(0.96);
+    }
+
+    .pb-start { background: var(--run-green); }
+    .pb-stop { background: var(--stop-red); }
+    .pb-estop {
+      background: #991b1b;
+      border: 2px solid #fca5a5;
+    }
+    .pb-estop.latched {
+      background: #ef4444;
+      box-shadow: 0 0 12px #ef4444;
+    }
+    .pb-reset {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+    }
+
+    .counter-readout {
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      padding: 0.45rem 0.85rem;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+
+    /* Live Ladder Logic Visualizer */
+    .ladder-box {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .rung {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-right: 3px solid var(--accent);
+      padding: 0.85rem;
+      border-radius: 4px;
+    }
+
+    .rung-label {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.4rem;
+    }
+
+    .rung-diagram {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.35rem;
+      overflow-x: auto;
+    }
+
+    .contact {
+      padding: 0.25rem 0.45rem;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+
+    .contact.energized {
+      border-color: var(--run-green);
+      color: var(--run-green);
+      background: rgba(34, 197, 94, 0.12);
+      font-weight: 700;
+    }
+
+    .contact.fault {
+      border-color: var(--stop-red);
+      color: var(--stop-red);
+      background: rgba(239, 68, 68, 0.12);
+      font-weight: 700;
+    }
+
+    .wire {
+      flex: 1;
+      height: 2px;
+      background: var(--border);
+      min-width: 12px;
+    }
+
+    .wire.live {
+      background: var(--run-green);
+    }
+
+    /* =========================================
+       SKILLS MATRIX (I/O MODULES)
+       ========================================= */
+    .skills-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .skill-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: 6px;
+      padding: 1.25rem;
+      box-shadow: var(--shadow);
+    }
+
+    .skill-card h3 {
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      color: var(--accent);
+      margin-bottom: 0.85rem;
+    }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .tag {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      padding: 0.28rem 0.55rem;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text-primary);
+    }
+
+    /* =========================================
+       EXPERIENCE & TRAINING TIMELINE
+       ========================================= */
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .exp-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 6px;
+      padding: 1.4rem;
+      box-shadow: var(--shadow);
+    }
+
+    .exp-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .exp-head h3 {
+      font-size: 1.15rem;
+    }
+
+    .exp-date {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--accent);
+    }
+
+    .exp-org {
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.75rem;
+    }
+
+    .exp-card ul {
+      padding-left: 1.2rem;
+      color: var(--text-secondary);
+      font-size: 0.94rem;
+    }
+
+    .exp-card li {
+      margin-bottom: 0.35rem;
+    }
+
+    /* =========================================
+       PROJECTS GRID
+       ========================================= */
+    .projects-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .project-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.9rem;
+      transition: transform var(--transition), border-color var(--transition);
+      box-shadow: var(--shadow);
+    }
+
+    .project-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+    }
+
+    .project-id {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--accent);
+    }
+
+    .project-card h3 {
+      font-size: 1.08rem;
+      margin: 0.25rem 0 0.45rem;
+    }
+
+    .project-card p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    /* =========================================
+       CONTACT & FOOTER
+       ========================================= */
+    .contact-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      box-shadow: var(--shadow);
+    }
+
+    .contact-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+    }
+
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      border-top: 1px solid var(--border);
+    }
+
+    /* =========================================
+       RESPONSIVE & PRINT (RESUME PDF)
+       ========================================= */
+    @media (max-width: 860px) {
+      .hero, .sandbox-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      header, .dc-bus-rail, .probe-cursor, #sandbox, .hero-actions, .nav-controls {
+        display: none !important;
+      }
+      body {
+        background: #fff !important;
+        color: #000 !important;
+      }
+      .hero, .skill-card, .exp-card, .project-card, .contact-panel {
+        box-shadow: none !important;
+        border: 1px solid #ccc !important;
+        break-inside: avoid;
+      }
+      * {
+        color: #000 !important;
+        background: transparent !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 24V DC Scroll Progress Rail -->
+  <div class="dc-bus-rail" aria-hidden="true">
+    <div class="dc-bus-fill" id="dcBusFill"></div>
+  </div>
+
+  <!-- Custom Schematic Cursor -->
+  <div class="probe-cursor" id="probeCursor" aria-hidden="true"></div>
+
+  <!-- HMI Header -->
+  <header>
+    <div class="nav-container">
+      <div class="brand">
+        <span class="status-led" title="PLC RUN"></span>
+        <span>MANOJ.ALAGESAN // PLC_HMI</span>
+      </div>
+
+      <nav aria-label="Primary Navigation">
+        <a href="#sandbox">HMI_SANDBOX</a>
+        <a href="#skills">I/O_SKILLS</a>
+        <a href="#experience">EXPERIENCE</a>
+        <a href="#projects">PROJECTS</a>
+        <a href="#contact">CONTACT</a>
+      </nav>
+
+      <div class="nav-controls">
+        <button class="ctrl-btn" id="audioToggle" title="Toggle Relay Click Sound">RELAY SFX: ON</button>
+        <button class="ctrl-btn" id="themeToggle" title="Switch Schematic Dark / HMI Light Mode">MODE: DARK</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO -->
+    <section class="hero" id="top">
+      <div>
+        <div class="hero-eyebrow">[ SYSTEM ONLINE :: B.E. EEE // INDUSTRIAL AUTOMATION ]</div>
+        <h1>Manoj Alagesan</h1>
+        <p class="hero-sub">
+          Electrical &amp; Industrial Automation Engineer transitioning from heavy foundry EHT power and robotic maintenance into PLC, SCADA, HMI, and industrial control systems engineering.
+        </p>
+        <div class="hero-actions">
+          <a href="#sandbox" class="btn-primary">Launch Live PLC Sandbox</a>
+          <button class="btn-outline" id="printResumeBtn">Download / Print PDF Resume</button>
+          <a href="#contact" class="btn-outline">Contact</a>
+        </div>
+      </div>
+
+      <aside class="plc-status-panel" aria-label="Engineer System Telemetry">
+        <div class="panel-title">
+          <span>CPU 1214C DC/DC/DC</span>
+          <span class="badge-ok">● RUN</span>
+        </div>
+        <div class="telemetry-row">
+          <span>SUPPLY_BUS</span>
+          <span>24.0 V DC</span>
+        </div>
+        <div class="telemetry-row">
+          <span>LOCATION</span>
+          <span>Coimbatore, TN, India</span>
+        </div>
+        <div class="telemetry-row">
+          <span>DEGREE</span>
+          <span>B.E. EEE (KNCET)</span>
+        </div>
+        <div class="telemetry-row">
+          <span>CORE_PLATFORMS</span>
+          <span>TIA Portal / Studio 5000</span>
+        </div>
+        <div class="telemetry-row">
+          <span>TARGET_ROLES</span>
+          <span>PLC / Automation / GET</span>
+        </div>
+        <div class="telemetry-row">
+          <span>AVAILABILITY</span>
+          <span class="badge-ok">OPEN (India / SG / UAE)</span>
+        </div>
+      </aside>
+    </section>
+
+    <!-- INTERACTIVE PLC / HMI CONVEYOR SANDBOX -->
+    <section id="sandbox">
+      <div class="section-header">
+        <span class="section-tag">OB1 // LIVE SIM</span>
+        <h2>Interactive PLC &amp; WinCC-Style Conveyor Sandbox</h2>
+      </div>
+
+      <div class="sandbox-grid">
+        <div class="hmi-panel">
+          <div class="hmi-top-bar">
+            <span>STATION: <strong>CONV_01_OBJECT_COUNTER</strong></span>
+            <span>MOTOR Q0.0: <strong id="motorStateText" style="color: var(--stop-red);">STOPPED</strong></span>
+          </div>
+
+          <div class="conveyor-stage" aria-label="Animated Conveyor Simulation">
+            <div class="sensor-head">I0.2 OPT_SENS</div>
+            <div class="sensor-beam" id="sensorBeam"></div>
+            <div class="workpiece" id="workpiece">PART</div>
+            <div class="belt-track" id="beltTrack"></div>
+          </div>
+
+          <div class="hmi-controls">
+            <div class="pb-group">
+              <button class="pb pb-start" id="btnStart">START (I0.0)</button>
+              <button class="pb pb-stop" id="btnStop">STOP (I0.1)</button>
+              <button class="pb pb-estop" id="btnEstop">E-STOP (I0.3)</button>
+              <button class="pb pb-reset" id="btnReset">RST CTU</button>
+            </div>
+            <div class="counter-readout">
+              CV (COUNT): <strong id="partCount">000</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="hmi-panel ladder-box" aria-label="Live Ladder Logic Monitor">
+          <div class="rung">
+            <div class="rung-label">NETWORK 1: START / STOP LATCH (SEAL-IN CIRCUIT)</div>
+            <div class="rung-diagram">
+              <span class="contact" id="ladStart">| | I0.0</span>
+              <span class="wire" id="wire1"></span>
+              <span class="contact energized" id="ladStop">|/| I0.1</span>
+              <span class="wire" id="wire2"></span>
+              <span class="contact energized" id="ladEstop">|/| I0.3</span>
+              <span class="wire" id="wire3"></span>
+              <span class="contact" id="ladMotor">( ) Q0.0</span>
+            </div>
+          </div>
+
+          <div class="rung">
+            <div class="rung-label">NETWORK 2: OPTICAL SENSOR &amp; CTU PART COUNTER</div>
+            <div class="rung-diagram">
+              <span class="contact" id="ladSensor">| | I0.2</span>
+              <span class="wire" id="wire4"></span>
+              <span class="contact" id="ladCtu">[ CTU C1 ]</span>
+            </div>
+          </div>
+
+          <div style="font-size: 0.76rem; color: var(--text-secondary);">
+            Tip: Press <strong>START</strong> to energize latch <code>Q0.0</code>. Watch the optical sensor <code>I0.2</code> pulse and increment the counter as each workpiece crosses the beam. Toggle <strong>E-STOP</strong> to simulate a hard safety trip.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SKILLS MATRIX -->
+    <section id="skills">
+      <div class="section-header">
+        <span class="section-tag">HW_CONFIG</span>
+        <h2>Technical Skills &amp; Automation Stack</h2>
+      </div>
+
+      <div class="skills-grid">
+        <div class="skill-card">
+          <h3>01 // PLC, HMI &amp; SCADA</h3>
+          <div class="tag-list">
+            <span class="tag">Siemens TIA Portal (V17 / V21)</span>
+            <span class="tag">PLCSIM &amp; WinCC HMI</span>
+            <span class="tag">Rockwell Studio 5000</span>
+            <span class="tag">Delta WPLSoft</span>
+            <span class="tag">Wonderware InTouch SCADA</span>
+            <span class="tag">Ladder Logic (LAD)</span>
+          </div>
+        </div>
+
+        <div class="skill-card">
+          <h3>02 // DRIVES &amp; ROBOTICS</h3>
+          <div class="tag-list">
+            <span class="tag">Siemens Sinamics VFD</span>
+            <span class="tag">ABB Drives</span>
+            <span class="tag">Danfoss VFD</span>
+            <span class="tag">Allen-Bradley PowerFlex</span>
+            <span class="tag">Fuji Electric VFD</span>
+            <span class="tag">FANUC R-30iB A Cabinet</span>
+            <span class="tag">DIFACTO Robotic Cells</span>
+          </div>
+        </div>
+
+        <div class="skill-card">
+          <h3>03 // PROTOCOLS &amp; INSTRUMENTATION</h3>
+          <div class="tag-list">
+            <span class="tag">PROFINET</span>
+            <span class="tag">PROFIBUS</span>
+            <span class="tag">Modbus RTU / TCP</span>
+            <span class="tag">Ethernet/IP</span>
+            <span class="tag">MQTT &amp; Edge Gateways</span>
+            <span class="tag">4–20 mA / 0–10 V Analog</span>
+            <span class="tag">RTDs &amp; Thermocouples</span>
+            <span class="tag">Encoders &amp; Proximity Sensors</span>
+          </div>
+        </div>
+
+        <div class="skill-card">
+          <h3>04 // POWER &amp; RELIABILITY</h3>
+          <div class="tag-list">
+            <span class="tag">110 kV EHT Substation</span>
+            <span class="tag">SF6 &amp; 33 kV VCB Switchgear</span>
+            <span class="tag">MV / LT Panels</span>
+            <span class="tag">AutoCAD Electrical</span>
+            <span class="tag">Root Cause Analysis (RCA)</span>
+            <span class="tag">Fault Tree Analysis (FTA)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXPERIENCE & TRAINING -->
+    <section id="experience">
+      <div class="section-header">
+        <span class="section-tag">LOG_HISTORY</span>
+        <h2>Experience, Training &amp; Education</h2>
+      </div>
+
+      <div class="timeline">
+        <article class="exp-card">
+          <div class="exp-head">
+            <h3>PLC Technician (Metal Sector) — NSQF Level 4</h3>
+            <span class="exp-date">Nov 2026 – Present</span>
+          </div>
+          <div class="exp-org">NIA Skill Foundation (MCET Campus, Pollachi) • TNSkill / VTPT Scheme (450-Hour Intensive)</div>
+          <ul>
+            <li>Hands-on industrial automation training covering PLC programming, HMI screen engineering, field I/O wiring, VFD parameterization, and fault diagnostics.</li>
+            <li>Designing, compiling, and validating multi-stage industrial ladder logic and WinCC HMI simulations in Siemens TIA Portal.</li>
+          </ul>
+        </article>
+
+        <article class="exp-card">
+          <div class="exp-head">
+            <h3>Electrical Maintenance Engineer</h3>
+            <span class="exp-date">1 Year Experience</span>
+          </div>
+          <div class="exp-org">Aquasub Engineering — Unit 5 (Foundry Division)</div>
+          <ul>
+            <li>Maintained on-site 110 kV EHT substation, SF6 gas circuit breakers, 33 kV VCBs, MV/LT panels, and captive solar PV installations (975 kW &amp; 900 kW).</li>
+            <li>Executed preventive and breakdown maintenance on DIFACTO automated robotic cells (FANUC R-30iB A Cabinet controllers), DISA DMM D3 molding lines, SAM10 sand mixers, and AGVs.</li>
+            <li>Serviced 5-Ton induction melting furnaces (5500 kVA transformers), 10-Ton &amp; 15-Ton overhead cranes, Cummins Powerica DG sets (1250 kVA, 380 kVA, 30 kVA), and ELGi screw compressors (160P, 90P).</li>
+            <li>Applied Root Cause Analysis (RCA) and Fault Tree Analysis (FTA) to reduce equipment downtime across foundry utilities and automation lines.</li>
+          </ul>
+        </article>
+
+        <article class="exp-card">
+          <div class="exp-head">
+            <h3>Bachelor of Engineering (B.E.) — Electrical &amp; Electronics Engineering</h3>
+            <span class="exp-date">Graduated</span>
+          </div>
+          <div class="exp-org">Kongunadu College of Engineering and Technology (KNCET), Tamil Nadu</div>
+          <ul>
+            <li>Core focus on Power Systems, Control Systems, Electrical Machines, Power Electronics, and Embedded Microcontrollers.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- PROJECTS -->
+    <section id="projects">
+      <div class="section-header">
+        <span class="section-tag">PROJECT_DB</span>
+        <h2>PLC &amp; WinCC HMI Automation Projects</h2>
+      </div>
+
+      <div class="projects-grid">
+        <article class="project-card">
+          <div>
+            <div class="project-id">PRJ_01 // TIA PORTAL + WINCC</div>
+            <h3>4-Way Smart Traffic Light Control System</h3>
+            <p>Engineered deterministic timer-sequenced 4-junction traffic logic with interlocks, pedestrian/emergency overrides, and animated WinCC HMI intersection telemetry.</p>
+          </div>
+          <div class="tag-list">
+            <span class="tag">TIA Portal</span>
+            <span class="tag">TON Timers</span>
+            <span class="tag">WinCC HMI</span>
+          </div>
+        </article>
+
+        <article class="project-card">
+          <div>
+            <div class="project-id">PRJ_02 // TIA PORTAL + WINCC</div>
+            <h3>Batch Mixing &amp; Heating Plant Automation</h3>
+            <p>Automated dual-inlet tank filling, level-sensor interlocking, agitator motor control, temperature-regulated heating cycle, and drain sequencing with live HMI tank levels.</p>
+          </div>
+          <div class="tag-list">
+            <span class="tag">Process Control</span>
+            <span class="tag">Level &amp; Temp Interlocks</span>
+            <span class="tag">PLCSIM</span>
+          </div>
+        </article>
+
+        <article class="project-card">
+          <div>
+            <div class="project-id">PRJ_03 // TIA PORTAL + WINCC</div>
+            <h3>Bi-Level Top &amp; Bottom Conveyor System</h3>
+            <p>Coordinated dual-tier material transfer logic with presence sensors, sequential motor start/stop, anti-jam interlocks, and fault status annunciation.</p>
+          </div>
+          <div class="tag-list">
+            <span class="tag">Material Handling</span>
+            <span class="tag">Interlocking</span>
+            <span class="tag">WinCC HMI</span>
+          </div>
+        </article>
+
+        <article class="project-card">
+          <div>
+            <div class="project-id">PRJ_04 // TIA PORTAL + WINCC</div>
+            <h3>3-Car Automated Parking System</h3>
+            <p>Implemented entry/exit barrier control using up/down counters (CTUD), slot-full indication, and real-time bay occupancy visualization on WinCC HMI.</p>
+          </div>
+          <div class="tag-list">
+            <span class="tag">CTUD Counters</span>
+            <span class="tag">Comparators</span>
+            <span class="tag">HMI Graphics</span>
+          </div>
+        </article>
+
+        <article class="project-card">
+          <div>
+            <div class="project-id">PRJ_05 // TIA PORTAL + WINCC</div>
+            <h3>Auto / Manual Object-Counting Conveyor</h3>
+            <p>Built dual-mode (Auto/Manual) conveyor control with optical object detection, batch target counter reset, and emergency stop safety latching.</p>
+          </div>
+          <div class="tag-list">
+            <span class="tag">Auto/Manual Mode</span>
+            <span class="tag">CTU Counter</span>
+            <span class="tag">Safety Latch</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section id="contact">
+      <div class="section-header">
+        <span class="section-tag">COMM_PORT</span>
+        <h2>Connect for PLC &amp; Automation Opportunities</h2>
+      </div>
+
+      <div class="contact-panel">
+        <div>
+          <h3 style="margin-bottom: 0.35rem;">Open to Industrial Automation, PLC Programmer &amp; GET Roles</h3>
+          <p style="color: var(--text-secondary); font-size: 0.94rem;">
+            Targeting Coimbatore, Chennai, Pune, Mumbai, Gujarat, Singapore, and UAE.
+          </p>
+        </div>
+        <div class="contact-links">
+          <a href="mailto:manoj.alagesan@example.com" class="btn-primary">Email Me</a>
+          <a href="https://linkedin.com" target="_blank" rel="noopener" class="btn-outline">LinkedIn</a>
+          <a href="https://github.com" target="_blank" rel="noopener" class="btn-outline">GitHub</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    &copy; <span id="year"></span> Manoj Alagesan • Engineered with Pure HTML, CSS &amp; JS • 24V DC Control Bus Active
+  </footer>
+
+  <script>
+    // =========================================
+    // WEB AUDIO API — MECHANICAL RELAY CLICK
+    // =========================================
+    let audioEnabled = true;
+    let audioCtx = null;
+
+    function playRelayClick(freq = 620, duration = 0.03) {
+      if (!audioEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    const audioToggle = document.getElementById('audioToggle');
+    audioToggle.addEventListener('click', () => {
+      audioEnabled = !audioEnabled;
+      audioToggle.textContent = audioEnabled ? 'RELAY SFX: ON' : 'RELAY SFX: OFF';
+      if (audioEnabled) playRelayClick(780, 0.03);
+    });
+
+    // =========================================
+    // THEME TOGGLE (DARK SCHEMATIC / LIGHT HMI)
+    // =========================================
+    const htmlEl = document.documentElement;
+    const themeToggle = document.getElementById('themeToggle');
+
+    themeToggle.addEventListener('click', () => {
+      const isDark = htmlEl.getAttribute('data-theme') === 'dark';
+      htmlEl.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      themeToggle.textContent = isDark ? 'MODE: LIGHT' : 'MODE: DARK';
+      playRelayClick(520, 0.035);
+    });
+
+    // =========================================
+    // 24V DC SCROLL BUS RAIL
+    // =========================================
+    const dcBusFill = document.getElementById('dcBusFill');
+    window.addEventListener('scroll', () => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const progress = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+      dcBusFill.style.width = `${Math.min(100, Math.max(0, progress))}%`;
+    });
+
+    // =========================================
+    // CUSTOM PROBE CURSOR
+    // =========================================
+    const probeCursor = document.getElementById('probeCursor');
+    if (window.matchMedia('(pointer: fine)').matches) {
+      document.addEventListener('mousemove', (e) => {
+        probeCursor.style.left = `${e.clientX}px`;
+        probeCursor.style.top = `${e.clientY}px`;
+      });
+      document.querySelectorAll('a, button').forEach((el) => {
+        el.addEventListener('mouseenter', () => probeCursor.classList.add('active'));
+        el.addEventListener('mouseleave', () => probeCursor.classList.remove('active'));
+      });
+    }
+
+    // =========================================
+    // PRINT / PDF RESUME
+    // =========================================
+    document.getElementById('printResumeBtn').addEventListener('click', () => {
+      playRelayClick(680, 0.03);
+      window.print();
+    });
+
+    // =========================================
+    // LIVE PLC / HMI CONVEYOR SANDBOX ENGINE
+    // =========================================
+    let motorRunning = false;
+    let estopLatched = false;
+    let partX = 20;
+    let count = 0;
+    let sensorTripped = false;
+
+    const beltTrack = document.getElementById('beltTrack');
+    const workpiece = document.getElementById('workpiece');
+    const sensorBeam = document.getElementById('sensorBeam');
+    const motorStateText = document.getElementById('motorStateText');
+    const partCountEl = document.getElementById('partCount');
+
+    const btnStart = document.getElementById('btnStart');
+    const btnStop = document.getElementById('btnStop');
+    const btnEstop = document.getElementById('btnEstop');
+    const btnReset = document.getElementById('btnReset');
+
+    // Ladder elements
+    const ladStart = document.getElementById('ladStart');
+    const ladStop = document.getElementById('ladStop');
+    const ladEstop = document.getElementById('ladEstop');
+    const ladMotor = document.getElementById('ladMotor');
+    const ladSensor = document.getElementById('ladSensor');
+    const ladCtu = document.getElementById('ladCtu');
+    const wires = [
+      document.getElementById('wire1'),
+      document.getElementById('wire2'),
+      document.getElementById('wire3')
+    ];
+    const wire4 = document.getElementById('wire4');
+
+    function updatePLCUI() {
+      if (estopLatched) {
+        motorRunning = false;
+        btnEstop.classList.add('latched');
+        ladEstop.classList.remove('energized');
+        ladEstop.classList.add('fault');
+        motorStateText.textContent = 'E-STOP TRIPPED';
+        motorStateText.style.color = 'var(--stop-red)';
+      } else {
+        btnEstop.classList.remove('latched');
+        ladEstop.classList.remove('fault');
+        ladEstop.classList.add('energized');
+        motorStateText.textContent = motorRunning ? 'RUNNING' : 'STOPPED';
+        motorStateText.style.color = motorRunning ? 'var(--run-green)' : 'var(--stop-red)';
+      }
+
+      beltTrack.classList.toggle('running', motorRunning);
+      ladMotor.classList.toggle('energized', motorRunning);
+      ladStart.classList.toggle('energized', motorRunning);
+      wires.forEach((w) => w.classList.toggle('live', motorRunning));
+    }
+
+    btnStart.addEventListener('click', () => {
+      playRelayClick(720, 0.03);
+      if (!estopLatched) {
+        motorRunning = true;
+        updatePLCUI();
+      }
+    });
+
+    btnStop.addEventListener('click', () => {
+      playRelayClick(420, 0.03);
+      motorRunning = false;
+      ladStop.classList.remove('energized');
+      setTimeout(() => ladStop.classList.add('energized'), 180);
+      updatePLCUI();
+    });
+
+    btnEstop.addEventListener('click', () => {
+      playRelayClick(220, 0.06);
+      estopLatched = !estopLatched;
+      if (estopLatched) motorRunning = false;
+      updatePLCUI();
+    });
+
+    btnReset.addEventListener('click', () => {
+      playRelayClick(600, 0.025);
+      count = 0;
+      partCountEl.textContent = '000';
+    });
+
+    function animateConveyor() {
+      if (motorRunning) {
+        const stageWidth = beltTrack.parentElement.clientWidth;
+        const sensorX = stageWidth * 0.65;
+
+        partX += 2.4;
+        if (partX > stageWidth - 20) {
+          partX = 16;
+          sensorTripped = false;
+        }
+        workpiece.style.left = `${partX}px`;
+
+        const isUnderSensor = partX + 36 >= sensorX && partX <= sensorX + 6;
+        sensorBeam.classList.toggle('triggered', isUnderSensor);
+        ladSensor.classList.toggle('energized', isUnderSensor);
+        wire4.classList.toggle('live', isUnderSensor);
+
+        if (isUnderSensor && !sensorTripped) {
+          sensorTripped = true;
+          count += 1;
+          partCountEl.textContent = String(count).padStart(3, '0');
+          ladCtu.classList.add('energized');
+          playRelayClick(960, 0.02);
+          setTimeout(() => ladCtu.classList.remove('energized'), 200);
+        }
+      }
+      requestAnimationFrame(animateConveyor);
+    }
+
+    document.getElementById('year').textContent = new Date().getFullYear();
+    updatePLCUI();
+    animateConveyor();
+  </script>
+</body>
+</html>
